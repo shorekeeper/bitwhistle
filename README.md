@@ -5,7 +5,7 @@
 <h1 align="center">Bitwhistle</h1>
 
 <p align="center">
-  <strong>Windows x64</strong> | <strong>Rust 1.77+</strong> | <strong>Vulkan or OpenGL 2.1</strong> | <strong>WASAPI or WinMM</strong> | <strong>Dependencies 0</strong> | <strong>Version 0.1.0</strong>
+  <strong>Windows x64</strong> | <strong>Rust 1.77+</strong> | <strong>Vulkan or OpenGL 2.1</strong> | <strong>WASAPI or WinMM</strong> | <strong>Version 0.3.5</strong>
 </p>
 
 Bitwhistle is a native Windows application that carries data over an audio channel: a speaker and a microphone, or the audio path of a radio. It sends text and commands with acknowledgments, runs addressed conversations between terminals, and transmits images line by line.
