@@ -1,0 +1,38 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 920 200" width="100%" height="200" role="img" aria-labelledby="title description">
+  <title id="title">Bitwhistle</title>
+  <desc id="description">Native Windows acoustic and radio data link</desc>
+
+  <rect x="1" y="1" width="918" height="198" fill="#1E1E1E" stroke="#555559" stroke-width="2"/>
+
+  <rect x="24" y="24" width="152" height="152" fill="#0A0A0C" stroke="#555559" stroke-width="2"/>
+  <g transform="translate(24 24)">
+    <circle cx="58" cy="92" r="34" fill="#E6E6E6"/>
+    <rect x="58" y="58" width="70" height="24" fill="#E6E6E6"/>
+    <circle cx="58" cy="92" r="13" fill="#0A0A0C"/>
+    <rect x="82" y="58" width="12" height="11" fill="#0A0A0C"/>
+    <rect x="82" y="34" width="10" height="10" fill="#4A9EFF"/>
+    <rect x="99" y="35" width="8" height="8" fill="none" stroke="#555559" stroke-width="2"/>
+    <rect x="114" y="34" width="10" height="10" fill="#4A9EFF"/>
+    <rect x="131" y="35" width="8" height="8" fill="#0A0A0C" stroke="#E0A040" stroke-width="2"/>
+  </g>
+
+  <g font-family="'Segoe UI', Inter, Arial, sans-serif">
+    <text x="216" y="88" font-size="52" font-weight="650" letter-spacing="-1">
+      <tspan fill="#E6E6E6">Bit</tspan><tspan fill="#4A9EFF">whistle</tspan>
+    </text>
+    <text x="219" y="119" font-size="17" font-weight="400" fill="#9A9A9E">
+      Native Windows acoustic and radio data link
+    </text>
+  </g>
+
+  <g transform="translate(219 143)">
+    <path d="M0 14H24V4H48V10H72V-2H96V8H120V0H144V12H168V2H192V6H216V-4H240V10H264V4H288V14H312"
+          fill="none" stroke="#4A9EFF" stroke-width="2.5" stroke-linejoin="miter"/>
+    <rect x="309.5" y="11.5" width="5" height="5" fill="#1E1E1E" stroke="#E0A040" stroke-width="1.5"/>
+    <text x="0" y="31" fill="#7A7A7E" font-family="'Cascadia Code', Consolas, monospace" font-size="9">48 kHz / 3x16-MFSK / rs(32,24) / selective ack</text>
+  </g>
+
+  <text x="892" y="44" text-anchor="end" font-family="'Cascadia Code', Consolas, monospace" font-size="12" fill="#9A9A9E">
+    <tspan fill="#4A9EFF">&gt;</tspan> /to ONE hello
+  </text>
+</svg>

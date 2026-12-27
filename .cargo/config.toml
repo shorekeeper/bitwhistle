@@ -1,0 +1,4 @@
+# Native linkage uses the linker supplied by the Rust toolchain. Win32 declarations generate DLL imports through raw-dylib.
+
+[target.x86_64-pc-windows-msvc]
+linker = "rust-lld"

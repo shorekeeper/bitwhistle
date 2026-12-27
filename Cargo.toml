@@ -1,0 +1,10 @@
+[package]
+name = "bitwhistle"
+version = "0.1.0"
+edition = "2021"
+description = "Native Windows acoustic data link"
+publish = false
+rust-version = "1.77"
+license = "0BSD"
+
+[dependencies]
