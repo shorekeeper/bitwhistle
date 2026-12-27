@@ -5,14 +5,16 @@
 <h1 align="center">Bitwhistle</h1>
 
 <p align="center">
-  <strong>Windows x64</strong> | <strong>Rust 1.77+</strong> | <strong>Vulkan</strong> | <strong>WASAPI or WinMM</strong> | <strong>Dependencies 0</strong> | <strong>Version 0.1.0</strong>
+  <strong>Windows x64</strong> | <strong>Rust 1.77+</strong> | <strong>Vulkan or OpenGL 2.1</strong> | <strong>WASAPI or WinMM</strong> | <strong>Dependencies 0</strong> | <strong>Version 0.1.0</strong>
 </p>
 
 Bitwhistle is a native Windows application that carries data over an audio channel: a speaker and a microphone, or the audio path of a radio. It sends text and commands with acknowledgments, runs addressed conversations between terminals, and transmits images line by line.
 
 The application has five parts. Two MFSK modems turn bytes into tones: a six-voice Acoustic modem and a three-voice Radio modem. Two transports sit on top of them: packet fragmentation and selective block retransmission. Dialogue adds terminal addressing, message history and a chat interface over Radio. Scan is an independent image format with analog pixel tones and protected metadata. Signal and Link show what the audio channel and the half-duplex controllers are doing.
 
-The interface, font parser, glyph rasterizer, audio owners, protocol codecs, finite-field arithmetic, signal processing and SPIR-V assembly are written in Rust. Native integration uses handwritten Win32, WinMM, WASAPI/COM, WIC and Vulkan declarations. The Cargo manifest has an empty `[dependencies]` table. The license is 0BSD.
+The interface, font parser, glyph rasterizer, audio owners, protocol codecs, finite-field arithmetic, signal processing and SPIR-V assembly are written in Rust. Native integration uses handwritten Win32, WinMM, WASAPI/COM, WIC, Vulkan and WGL/OpenGL declarations. The Cargo manifest has an empty `[dependencies]` table. The license is 0BSD.
+
+<p align="center"><img src="assets/workspace.png" alt="Workspace: encoder, decoder and waveform" width="860"></p>
 
 ## Features
 
@@ -25,6 +27,7 @@ The interface, font parser, glyph rasterizer, audio owners, protocol codecs, fin
 - **Link:** a timeline of audio, transfer and Scan controller stages with deadlines and progress counters.
 - **Audio:** WASAPI Shared, WASAPI Exclusive or WinMM; independent capture and playback gain; native and scaled input meters; discontinuity counters; configurable VOX lead-in.
 - **Interface:** application-rendered window chrome, per-monitor DPI scaling, keyboard traversal, numeric entry, English and Russian catalogues, retained INI settings, session log.
+- **Rendering:** Vulkan, with an OpenGL 2.1 renderer used automatically when Vulkan cannot start or selected in settings.
 
 Scan uses private Bitwhistle framing and is incompatible with VIS, Martin, Scottie and MMSSTV. Radio keying, PTT, RF channel selection and carrier sensing belong to external equipment and the operator. Encryption and authentication are unavailable.
 
@@ -36,7 +39,7 @@ The configured target is `x86_64-pc-windows-msvc`. Linkage uses `rust-lld` from 
 |---|---|
 | 64-bit Windows | Window, audio, clipboard, dialogs, WIC |
 | Rust 1.77 or later with the target libraries | Compilation and linkage |
-| Vulkan loader and device driver | Interface rendering and the optional spectrum compute path |
+| Vulkan driver, or an OpenGL 2.1 driver | Interface rendering; Vulkan also provides the optional spectrum compute path |
 | Audio endpoints | Capture and playback |
 | PowerShell 7.3+ | Project helper scripts |
 
@@ -45,6 +48,8 @@ Build with `cargo build --release`; the executable is `target/release/bitwhistle
 `build.rs` embeds a version record and the icon `assets/bitwhistle.ico` into the executable. The environment variable `BITWHISTLE_ICON` selects another icon file. Without an icon file the build prints a warning and the executable uses the system default icon.
 
 The directory `lang` with `en_US.lang` and `ru_RU.lang` must sit beside the executable or in the working directory. Both files are required at startup.
+
+A startup failure opens an error window with the message and a Copy button. Enter or Escape closes it.
 
 | Invocation | Configuration |
 |---|---|
@@ -79,6 +84,8 @@ Generated PCM keeps the choices captured during generation. Active audio operati
 - **Enter / Space:** activate the focused control. **Escape:** cancel entry or close a list.
 
 Documents support selection, copy, cut, paste, Undo, Redo, word and page navigation, and optional word wrap. The internal line separator is LF; the clipboard uses CRLF. In the Dialogue composer Enter sends and Shift + Enter inserts a newline.
+
+<p align="center"><img src="assets/settings.png" alt="Settings: interface page" width="860"></p>
 
 ## Audio
 
@@ -119,6 +126,11 @@ Output completion comes from the native backend: WOM_DONE for WinMM, drained pad
 | Two tones | First and second frequency |
 | Frequency sweep | Start and end frequency |
 | Balanced wake comb | Carrier grid of the physical mode |
+| Answer tone | 2100 Hz with a phase reversal every 450 ms |
+| ANSam | Answer tone with 15 Hz amplitude modulation at 20 percent depth |
+| FSK training | 300 baud FSK between 1300 and 1700 Hz keyed by a seven-bit LFSR |
+| Packet flags | 1200 baud tones at 1200 and 2200 Hz carrying NRZI `0x7E` flags |
+| Chirp train | Sweep from the first to the second frequency, repeated every 100 ms |
 
 Duration admits 1 to 5000 ms, frequencies 300 to 2700 Hz, peak -60 to -3 dBFS, edge fade 0 to 100 ms. An optional balanced comb with its own duration can follow the wake signal.
 
@@ -169,7 +181,7 @@ $$
 
 A full Radio window of nine codewords lasts 9.256 s at Normal, before VOX and turnaround.
 
-Radio reception searches candidate origins once each. Exact-grid windows use one FFT; acquired frequency offsets use Goertzel banks. The start comb trains a per-carrier power correction for the first two voice groups, limited to +/-12 dB. A verified new start supersedes an unfinished burst.
+Radio reception searches candidate origins once each. The start comb is screened under additive carrier offsets in 23.4 Hz steps and the offset is refined in 3 Hz steps, which covers a tuning error of about +/-60 Hz. Exact-grid windows use one FFT; acquired frequency offsets use Goertzel banks. The start comb trains a per-carrier power correction for the first two voice groups, limited to +/-12 dB. A verified new start supersedes an unfinished burst.
 
 ## Error correction and integrity
 
@@ -179,13 +191,13 @@ $$
 S_j=\sum_{i=0}^{31}c_iX_i^j=0,\qquad j=0,\ldots,7.
 $$
 
-Radio records and Scan group headers use syndrome processing, Berlekamp-Massey, a root search and a bounded Vandermonde solve, with the budget
+Radio records, Acoustic selective records and Scan group headers use syndrome processing, Berlekamp-Massey, a root search and a bounded Vandermonde solve, with the budget
 
 $$
 2E+S\leq 8
 $$
 
-for $E$ unknown errors and $S$ erasures. Erasure candidates are bytes with confidence below 0.40. Every corrected candidate must also pass the record CRC. Acoustic decoding uses a search over low-confidence positions: one or two bytes anywhere, three or four within the suspect set.
+for $E$ unknown errors and $S$ erasures. Erasure candidates are bytes with confidence below 0.40. Every corrected candidate must also pass the record CRC. Acoustic packet blocks carry no check of their own and use a search over low-confidence positions: one or two bytes anywhere, three or four within the suspect set.
 
 Byte confidence is the weaker of its two nibble separations:
 
@@ -309,6 +321,8 @@ The left panel holds identity, contacts, channel selection, decoder readouts and
 | `/find TEXT` | Search saved text in the channel |
 | `/help [command]` | Show command help |
 
+<p align="center"><img src="assets/dialogue.png" alt="Dialogue: transcript, command completion and composer" width="860"></p>
+
 Two leading slashes send a literal slash. Typing a command or `@` opens completion with up to eight ranked choices. Mentions of known terminals are colored and show a tooltip with ID and presence. A terminal counts as online for a configurable 30 to 3600 seconds (default 180) after its last admitted record.
 
 Each channel keeps its own draft. Display options cover sender colors, delivery state, byte progress, identifiers, reply captions and UTC timestamps.
@@ -327,6 +341,8 @@ Dialogue data lives in a directory named after the configuration file with the e
 Every file carries a checksum and is replaced through a temporary sibling. The visible working set holds 128 messages; older ones stay on disk and load in pages of thirty-two. After a restart, unfinished outgoing messages can resume from their acknowledged window and incomplete incoming ones can be recovered.
 
 ## Scan image representation
+
+<p align="center"><img src="assets/scan.png" alt="Scan: prepared source and progressive reception" width="860"></p>
 
 Sources and edited canvases are at most 256 pixels per side. Preparation reduces the longest side to the selected bound.
 
@@ -441,6 +457,8 @@ Missing luma shows as a checker pattern. Luma without chroma shows as gray. Four
 
 The received preview can show the image, missing luma, missing colour or signal quality. Maps leave the stored picture unchanged, and BMP export always writes the image. Dragging over the preview selects rows and shows statistics for them. If the same image is prepared locally, **Repeat selected rows** retransmits the groups that cover the selection.
 
+<p align="center"><img src="assets/scan-map.png" alt="Scan observation map with selected rows" width="860"></p>
+
 ## Scan P2P and MP
 
 **P2P** sends a Radio Offer before the image and waits for a matching ACK. The Offer carries a token, the picture identifier, dimensions, mode, pixel interval, address and header settings, rows per group, pause and pass count. The ACK echoes all of it. It confirms that the receiver accepts the parameters; pixel delivery is judged from the received picture. The Offer is retried up to the retry limit. P2P assumes one replying receiver.
@@ -538,6 +556,8 @@ Up to four single-line captions of at most 256 UTF-8 bytes are allowed, sized 6 
 
 Crop and text can be set by dragging on the canvas. Undo and Redo hold thirty-two recipes each. One caption layout can be remembered for the session and applied to another source. Rendering runs on the Scan worker; a finished composition becomes the transmission source and can be saved as BMP.
 
+<p align="center"><img src="assets/scan-editor.png" alt="Scan source editor with crop and caption" width="860"></p>
+
 ## Image collection
 
 The collection holds opened sources and finished edits for the current session.
@@ -558,16 +578,20 @@ Signal observes the capture path while reception continues unchanged.
 
 - **Spectrum:** 2048-point Hann FFT, 23.4375 Hz per bin, 0 to 6000 Hz, levels in peak dBFS.
 - **Rate:** 1 to 120 observations per second, default 60, scheduled by sample count.
-- **Backend:** Vulkan compute in batches of up to eight windows, or CPU. A GPU failure switches to CPU and reports the reason.
+- **Backend:** Vulkan compute in batches of up to eight windows, or CPU. A GPU failure switches to CPU and reports the reason. Under the OpenGL renderer the spectrum is computed on the CPU.
 - **Waterfall:** 256 rows, scrolled by a capture clock delayed two blocks.
 - **History:** the latest twenty seconds of contiguous PCM. A gap or a new capture session clears it.
 - **Markers:** header, accepted, ACK, loss and gap events at the sample where the decoder reported them.
 - **Freeze, export:** freeze stops admission; the history exports as WAV.
 - **Replay:** runs the frozen PCM through the Scan, Radio, Packet or Acoustic block decoder and shows counts and, for Scan, the decoded picture. Replay results stay in this view.
 
+<p align="center"><img src="assets/signal.png" alt="Signal: waterfall, decoder markers and spectrum" width="860"></p>
+
 ## Link
 
 Link shows three lanes: native audio, acknowledged transfer and Scan. Each lane shows its stage, detail text, counters, progress and the time left to a deadline. The timeline spans 15 to 300 seconds and the list keeps the last ninety-six transitions. States are sampled ten times per second, so a stage shorter than that can be missed. Stop buttons for a running transfer or Scan are available here.
+
+<p align="center"><img src="assets/link.png" alt="Link: controller timeline during an acknowledged exchange" width="860"></p>
 
 ## Journal
 
@@ -580,7 +604,15 @@ Each run writes a log file beside the configuration: `<config>-<pid>-<unix ms>.l
 
 ## Rendering and fonts
 
-Vulkan renders the interface and image textures; signal processing and image composition run on CPU workers, except the optional spectrum compute path. Each frame slot owns its command pool, fence and mapped buffers. Drawing order is base interface, application data, popups and the window border.
+The interface and image textures are rendered by Vulkan or by OpenGL 2.1. The `[render] backend` setting selects the renderer at launch; a changed value applies at the next launch.
+
+| Backend | Behavior |
+|---|---|
+| `auto` (default) | Vulkan; OpenGL when Vulkan cannot be initialised. The reason appears in Settings and in the log |
+| `vulkan` | Vulkan only; a failure is a startup error |
+| `opengl` | OpenGL 2.1 only |
+
+Signal processing and image composition run on CPU workers; Vulkan adds the optional spectrum compute path. With Vulkan each frame slot owns its command pool, fence and mapped buffers. With OpenGL the presentation choice maps to the swap interval: FIFO modes wait for the vertical blank, Mailbox and Immediate do not. Drawing order is base interface, application data, popups and the window border.
 
 | Presentation | Selection |
 |---|---|
@@ -599,7 +631,7 @@ The INI file is read at startup and written on explicit Save and on normal exit.
 | Section | Contents |
 |---|---|
 | `window` | Client size and maximized state |
-| `render` | Device, presentation, frame slots, allocations |
+| `render` | Backend, device, presentation, frame slots, allocations |
 | `audio` | Backend, endpoints, gain |
 | `vox` | Lead-in signal, timing, level, routing |
 | `font` | Font paths, atlas size, gamma |
